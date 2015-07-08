@@ -244,8 +244,6 @@ The following utility methods are available:
 
 * `Object(...)` returns a dynamic object based on address. This is useful when you discovered the object's address using some other command (e.g. `!gcroot`) but want to write code against it dynamically using C# expressions. Note that most commands display object addresses in hex, so prefix the object address with `0x` when passing it to the `Object` method.
 
-To work your way through collections as part of a query, you can use the `GetDictionaryItems()` method on dictionaries and the `GetItems()` method on arrays and lists. They both return a collection of dynamic objects that you can work with.
-
 Example query:
 
 ```
@@ -268,6 +266,24 @@ System.Collections.Generic.Dic...  3                                  468
 System.Byte[]                      2                                  280
 System.Threading.ThreadAbortEx...  2                                  168
 Rows: 10
+```
+
+To work your way through collections as part of a query, you can use the `GetDictionaryItems()` method on dictionaries and the `GetItems()` method on arrays and lists. They both return a collection of dynamic objects that you can work with. Occasionally, if you try to use LINQ to process the returned collections, you might hit a compiler error (e.g., [CS1943](https://msdn.microsoft.com/en-us/library/bb546090.aspx)) because the collection object is dynamic. You can work around this by inserting a cast to a concrete type (not `dynamic`). For example:
+
+```
+1> !hq from o in AllObjects()
+       where o.__Type.Contains("List<VSDebugging.Person")
+       from item in o._items.GetItems()
+       select item.Name
+Query compilation failed with 1 errors:
+c:\Users\Sasha\AppData\Local\Temp\n3wsitxl.0.cs(48,104) : error CS1943: An expression of type 'dynamic' is not allowed in a subsequent from clause in a query expression with source type 'System.Collections.Generic.IEnumerable<dynamic>'.  Type inference failed in the call to 'SelectMany'.
+
+1> !hq from o in AllObjects()
+       where o.__Type.Contains("List<VSDebugging.Person")
+       from item in (IEnumerable<dynamic>)o._items.GetItems()
+       select item.Name
+Mike
+Rows: 1
 ```
 
 ### Miscellaneous Commands
