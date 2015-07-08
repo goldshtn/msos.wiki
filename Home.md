@@ -157,6 +157,26 @@ f0       System.Boolean       1   instance   True                 validForParseA
    >> Domain:Value  0000000000604ac8:<null> <<
 ```
 
+To display collections, use the `!DumpCollection` command. It supports arrays, lists, and dictionaries. Other collections can be displayed using the `!hq` command (discussed below).
+
+```
+1> !dumpcollection 0000000001fc1bb0
+Type:   System.Collections.Generic.Dictionary<System.Type,System.Security.Policy.EvidenceTypeDescriptor>
+Size:   10
+Key                                      Value
+[0000000001fc1d3c System.RuntimeType]    <null>
+[0000000001fc1d58 System.RuntimeType]    <null>
+[0000000001fc1d74 System.RuntimeType]    <null>
+[0000000001fc1d90 System.RuntimeType]    <null>
+[0000000001fc1dac System.RuntimeType]    <null>
+[0000000001fc1dc8 System.RuntimeType]    <null>
+[0000000001fc1de4 System.RuntimeType]    <null>
+[0000000001fc1e00 System.RuntimeType]    <null>
+[0000000001fc1e1c System.RuntimeType]    <null>
+[0000000001fc1e38 System.RuntimeType]    <null>
+Time: 3 ms, Memory start: 568.008kb, Memory end: 568.008kb, Memory delta: -0b
+```
+
 Use the `!ObjSize` command to display the size of the object graph rooted at a specific object. This includes all referenced objects.
 
 ```
@@ -221,6 +241,10 @@ The following utility methods are available:
 * `AllClasses()` returns a collection of objects representing each type on the heap. These objects have special `__Name`, `__Fields`, `__StaticFields`, and `__ThreadStaticFields` properties.
 
 * `Class("...")` returns an object representing a specific type. You can access static fields by using their name, but you currently need to provide an app domain object to get the actual value. This will be addressed in the future.
+
+* `Object(...)` returns a dynamic object based on address. This is useful when you discovered the object's address using some other command (e.g. `!gcroot`) but want to write code against it dynamically using C# expressions. Note that most commands display object addresses in hex, so prefix the object address with `0x` when passing it to the `Object` method.
+
+To work your way through collections as part of a query, you can use the `GetDictionaryItems()` method on dictionaries and the `GetItems()` method on arrays and lists. They both return a collection of dynamic objects that you can work with.
 
 Example query:
 
