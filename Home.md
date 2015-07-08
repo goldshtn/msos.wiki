@@ -286,6 +286,18 @@ Mike
 Rows: 1
 ```
 
+**Tip**: The preceding examples have long commands that are split across lines for readability. You can actually type multi-line commands into the msos prompt. To do so, end the line with a space followed by an underscore (_). The debugger will then prompt you for the next line. For example:
+
+```
+1> !dumpheap --stat --type _
+>    System.Collections.Generic.Dictionary<.*
+Statistics:
+MT                   Count      TotalSize  Class Name
+00000000738ec654     1          48         System.Collections.Generic.Dictionary<System.Type,System.Security.Policy.EvidenceTypeDescriptor>
+00000000738ec734     1          48         System.Collections.Generic.Dictionary<System.String,System.Globalization.CultureData>
+Total 2 objects
+```
+
 ### Miscellaneous Commands
 
 Include the `--diag` switch when launching msos to get diagnostic information after each command is executed. Currently this information includes the time it took to execute each command, and the memory usage before and after the command's execution. This helps detect memory leaks.
