@@ -206,7 +206,75 @@ Other regions:
 ...snipped...
 ```
 
-After identifying objects that you suspect should have been collected, use the `!GCRoot` command to understand why they are being retained. Some duplicates might be displayed. In the following output, there is a static variable `s_InvariantCultureInfo` that references a `CultureInfo` object, which in turn references the `NumberFormatInfo` object (at address 0000000001fc3984) that was the target of our query.
+When chasing memory leaks, the hardest part is understanding why objects are being retained and not collected by the GC. If you need to inspect individual object references and figure out why they are not being collected, it is recommended that you build a heap index. A heap index is an internal msos data structure that collects information on object references, and makes certain operations much faster. The downside is that constructing the index takes time. However, the index can be stored to disk (in compressed form) and used repeatedly in future debugging sessions, or for multiple queries in a single session.
+
+To construct a heap index, use the `!bhi` command. You can store it to a file or in-memory (if you do not intend to reuse it in a future debugging session). The `--fast` switch makes index construction faster at the expense of more accurate information pertaining to static variable roots.
+
+```
+> !bhi -f C:\temp\heapindex --fast
+Enumerating roots took 767 ms
+Building chunks took 2229 ms
+Average referencing chunks per chunk: 8.86
+Max referencing chunks per chunk:     5339
+Min referencing chunks per chunk:     1
+Objects with missing chunk ids:       393
+Building chunk index took 17480 ms
+Total chunks: 212538, Chunk size: 1024
+Memory covered by all segments: 908900496 bytes
+Memory covered by all chunks:   217638912 bytes
+Wrote index file of size 3.198mb
+Saving index to disk took 5584 ms
+Time: 26089 ms, Memory start: 569.141kb, Memory end: 37.921mb, Memory delta: +37.365mb
+```
+
+If you have an existing heap index that you would like to load, use the `!lhi` command. Note that if the index was created by a different version of msos, it will fail to load.
+
+```
+> !lhi -f c:\temp\heapindex
+This heap index does not have detailed static root information. As a result, you will not see the
+names of static variables referencing your objects, only their addresses. Recreate the index without
+the --fast switch to get full information. This may be slower.
+Time: 2303 ms, Memory start: 567.227kb, Memory end: 28.221mb, Memory delta: +27.667mb
+```
+
+There are two commands that use the heap index. First, the `!refs` command displays any object referencing the specified object or referenced by it. Note that if the object is not reachable from roots, i.e. dead from the GC's perspective, you will not see any references to it (even though there could be such references which are also dead).
+
+```
+>  !refs 00000001803f02a8
+Note: unrooted (dead) objects will not have any referencing objects displayed.
+Object 00000001803f02a8 (System.Runtime.InputQueue<System.ServiceModel.Channels.RequestContext>) is referenced by the following objects:
+  00000001803f0210 (System.ServiceModel.Channels.TransportReplyChannelAcceptor+TransportReplyChannel)
+  00000001c0e35b98 (System.Runtime.InputQueue+AsyncQueueReader<System.ServiceModel.Channels.RequestContext>)
+Object 00000001803f02a8 (System.Runtime.InputQueue<System.ServiceModel.Channels.RequestContext>) references the following objects:
+  00000001803f02e8 (System.Runtime.InputQueue+ItemQueue<System.ServiceModel.Channels.RequestContext>)
+  00000001803f0310 (System.Collections.Generic.Queue<System.Runtime.InputQueue+IQueueReader<System.ServiceModel.Channels.RequestContext>>)
+  00000001803f0360 (System.Collections.Generic.List<System.Runtime.InputQueue+IQueueWaiter<System.ServiceModel.Channels.RequestContext>>)
+  00000001803f03a8 (System.Action<System.ServiceModel.Channels.RequestContext>)
+  00000001803a7438 (System.Func<System.Action<System.AsyncCallback,System.IAsyncResult>>)
+Time: 142 ms, Memory start: 28.228mb, Memory end: 29.475mb, Memory delta: +1.247mb
+```
+
+Even more useful is `!paths`, which relies on the heap index to determine which paths from roots lead to the specified object. It is usually much faster than the `!GCRoot` command, which performs full heap traversal and does not rely on a reverse index. You can control some aspects of the output, such as the maximum number of paths that will be displayed.
+
+```
+>  !paths 00000001803f0310 --max 1
+00000000086fdcb8 -> 00000001802ea9c0 local var thread 76
+        -> 00000001802ea9c0 System.ServiceModel.ServiceHost
+        -> 00000001802eabc0 System.ServiceModel.Dispatcher.ChannelDispatcherCollection
+        -> 00000001802eabe8 System.Collections.Generic.List<System.ServiceModel.Dispatcher.ChannelDispatcherBase>
+        -> 00000001803aaeb8 System.ServiceModel.Dispatcher.ChannelDispatcherBase[]
+        -> 00000001803aee28 System.ServiceModel.Dispatcher.ChannelDispatcher
+        -> 00000001803ae878 System.ServiceModel.Channels.HttpsChannelListener
+        -> 00000001803aebe0 System.ServiceModel.Channels.TransportReplyChannelAcceptor
+        -> 00000001803f0210 System.ServiceModel.Channels.TransportReplyChannelAcceptor+TransportReplyChannel
+        -> 00000001803f02a8 System.Runtime.InputQueue<System.ServiceModel.Channels.RequestContext>
+        -> 00000001803f0310 System.Collections.Generic.Queue<System.Runtime.InputQueue+IQueueReader<System.ServiceModel.Channels.RequestContext>>
+
+Total paths displayed: 1
+Time: 373 ms, Memory start: 28.230mb, Memory end: 29.602mb, Memory delta: +1.372mb
+```
+
+Use the `!GCRoot` command to understand why an object is being retained (as explained above, if this command is too slow, use a heap index and the `!paths` command). Some duplicates might be displayed. In the following output, there is a static variable `s_InvariantCultureInfo` that references a `CultureInfo` object, which in turn references the `NumberFormatInfo` object (at address 0000000001fc3984) that was the target of our query.
 
 ```
 1> !gcroot 0000000001fc3984
