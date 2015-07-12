@@ -438,6 +438,8 @@ select new { _
 Now, run msos on a dump file from an ASP.NET application and use the `httprequests` alias:
 
 ```
+C:\> msos -z myapp.dmp --diag -i alias.txt
+... initial output omitted for brevity ...
 1> .listalias
 Name                 Command
 httprequests         !hq --tabular from hc in ObjectsOfType("System.Web.HttpContext").Take($1) let elapsed = new TimeSpan(DateTime.Now.Ticks - (long)hc._utcTimestamp.dateData) let timeout = new TimeSpan((long)hc._timeout._ticks) select new { hc.__Address, Method = hc._request._httpMethod, Code = hc._response._statusCode, Elapsed = ((bool)hc._response._completed || (bool)hc._finishPipelineRequestCalled) ? "Finished" : elapsed.ToString() , Timeout = (bool)hc._timeoutSet ? timeout.ToString() : "No timeout", VirtualPath = hc._request._filePath._virtualPath }
