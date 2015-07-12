@@ -12,6 +12,8 @@
 
 [Heap Queries](https://github.com/goldshtn/msos/wiki#heap-queries)
 
+[Command Aliases](https://github.com/goldshtn/msos/wiki#command-aliases)
+
 [Miscellaneous Commands](https://github.com/goldshtn/msos/wiki#miscellaneous-commands)
 
 [Symbol Loading](https://github.com/goldshtn/msos/wiki#symbol-loading)
