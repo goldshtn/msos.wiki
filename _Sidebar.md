@@ -18,4 +18,4 @@
 
 [Symbol Loading](https://github.com/goldshtn/msos/wiki#symbol-loading)
 
-[Tutorial](https://github.com/goldshtn/msos/wiki#tutorial)
+[Tutorial](https://github.com/goldshtn/msos/wiki/Tutorial)
