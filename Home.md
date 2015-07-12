@@ -212,7 +212,7 @@ When chasing memory leaks, the hardest part is understanding why objects are bei
 
 To construct a heap index, use the `!bhi` command. You can store it to a file or in-memory (if you do not intend to reuse it in a future debugging session). The `--fast` switch makes index construction faster at the expense of more accurate information pertaining to static variable roots.
 
-> Note: you can control the chunk size used by the heap index. This is an advanced option; use at your own risk. A larger chunk size means the index is smaller and faster to build, but subsequent operations using the index will be slower.
+> Note: you can control the chunk size used by the heap index with the `--chunkSize` switch. This is an advanced option; use at your own risk. A larger chunk size means the index is smaller and faster to build, but subsequent operations using the index will be slower.
 
 ```
 > !bhi -f C:\temp\heapindex --fast
