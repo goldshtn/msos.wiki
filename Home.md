@@ -4,6 +4,8 @@ msos was born out of a need to debug .NET process dumps without the SOS.dll exte
 
 You should use msos when you don't have access to SOS.dll (e.g., when debugging Windows Phone dumps), when you need some of msos's advanced functionality, or simply when you don't want to deal with the overhead of the full-blown WinDbg debugger. At this time, msos offers commands (such as `!hq`) that are extremely difficult to implement using the SOS.dll extension.
 
+> This page serves as a reference; instead, you might prefer a [gentle introduction in the form of a tutorial](https://github.com/goldshtn/msos/wiki/Tutorial).
+
 ### Getting Started
 
 msos is a standalone command-line debugger. It can attach to a live process (in non-invasive mode) or open a dump file. You will need the x86 version of msos to debug x86 targets, and the x64 version to debug x64 targets. This is a limitation of the .NET debugging API.
