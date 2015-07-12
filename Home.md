@@ -312,10 +312,12 @@ The following utility methods are available:
 
 * `Object(...)` returns a dynamic object based on address. This is useful when you discovered the object's address using some other command (e.g. `!gcroot`) but want to write code against it dynamically using C# expressions. Note that most commands display object addresses in hex, so prefix the object address with `0x` when passing it to the `Object` method.
 
-Example query:
+There are two output formats currently supported: `--tabular` and `--json`. The tabular format attempts to render the results as a table, which works well when the number of columns is small and the values are not very wide. The JSON format works better for complex objects.
+
+Example queries:
 
 ```
-1> !hq (from obj in AllObjects()
+1> !hq --tabular (from obj in AllObjects()
         group obj by obj.__Type into g
         let size = g.Sum(o => (long)o.__Size)
         let count = g.Count()
@@ -334,19 +336,34 @@ System.Collections.Generic.Dic...  3                                  468
 System.Byte[]                      2                                  280
 System.Threading.ThreadAbortEx...  2                                  168
 Rows: 10
+
+1> !hq --json (from c in ObjectsOfType("System.String") _
+               where (int)c.m_stringLength > 100 _
+               select new { Size = c.__Size, Value = c.ToString() }
+              ).Take(2)
+{
+  Size = 256
+  Value = System.Data.SqlClient.SqlConnection, System.Data, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089
+}
+{
+  Size = 320
+  Value = System.Configuration.Internal.ConfigurationManagerInternal, System.Configuration, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a
+}
+Rows: 2
+Time: 2697 ms, Memory start: 647.516kb, Memory end: 689.172kb, Memory delta: +41.656kb
 ```
 
 To work your way through collections as part of a query, you can use the `GetDictionaryItems()` method on dictionaries and the `GetItems()` method on arrays and lists. They both return a collection of dynamic objects that you can work with. Occasionally, if you try to use LINQ to process the returned collections, you might hit a compiler error (e.g., [CS1943](https://msdn.microsoft.com/en-us/library/bb546090.aspx)) because the collection object is dynamic. You can work around this by inserting a cast to a concrete type (not `dynamic`). For example:
 
 ```
-1> !hq from o in AllObjects()
+1> !hq --tabular from o in AllObjects()
        where o.__Type.Contains("List<VSDebugging.Person")
        from item in o._items.GetItems()
        select item.Name
 Query compilation failed with 1 errors:
 c:\Users\Sasha\AppData\Local\Temp\n3wsitxl.0.cs(48,104) : error CS1943: An expression of type 'dynamic' is not allowed in a subsequent from clause in a query expression with source type 'System.Collections.Generic.IEnumerable<dynamic>'.  Type inference failed in the call to 'SelectMany'.
 
-1> !hq from o in AllObjects()
+1> !hq --tabular from o in AllObjects()
        where o.__Type.Contains("List<VSDebugging.Person")
        from item in (IEnumerable<dynamic>)o._items.GetItems()
        select item.Name
@@ -365,6 +382,77 @@ MT                   Count      TotalSize  Class Name
 00000000738ec734     1          48         System.Collections.Generic.Dictionary<System.String,System.Globalization.CultureData>
 Total 2 objects
 ```
+
+### Command Aliases
+
+You can define arbitrary command aliases to help your debugging experience. The `.newalias`, `.listalias`, `.rmalias`, and `%` commands perform alias-related management tasks. For example:
+
+```
+1> .newalias dh !dumpheap --stat
+Time: 1 ms, Memory start: 594.141kb, Memory end: 594.234kb, Memory delta: +96b
+1> .listalias
+Name                 Command
+dh                   !dumpheap --stat
+Time: 6 ms, Memory start: 594.164kb, Memory end: 594.281kb, Memory delta: +120b
+1> % dh
+Alias 'dh' expanded to '!dumpheap --stat'
+... command output omitted for brevity ...
+```
+
+Aliases can accept an arbitrary number of parameters by embedding `$1`, `$2` etc. in the command text. For example:
+
+```
+1> .listalias
+Name                 Command
+dh                   !dumpheap --stat
+Time: 1 ms, Memory start: 591.586kb, Memory end: 591.586kb, Memory delta: -0b
+1> .rmalias dh
+Time: 1 ms, Memory start: 591.672kb, Memory end: 591.578kb, Memory delta: -96b
+1> .newalias dh !dumpheap --type $1 --stat
+Time: 1 ms, Memory start: 591.852kb, Memory end: 591.961kb, Memory delta: +112b
+1> % dh System.String$
+Alias 'dh' expanded to '!dumpheap --type System.String$ --stat'
+Statistics:
+MT                   Count      TotalSize  Class Name
+000007fef8a668f0     1286275    63714760   System.String
+Total 1286275 objects
+Time: 15211 ms, Memory start: 592.430kb, Memory end: 3.710mb, Memory delta: +3.132mb
+```
+
+Like any other command, aliases can be loaded from a file using the `-i` switch. For example, create a text file called _alias.txt_ with the following contents (or use the [sample alias file](https://github.com/goldshtn/msos/blob/master/aliases.commands)):
+
+```
+.newalias httprequests !hq --tabular from hc in ObjectsOfType("System.Web.HttpContext").Take($1) _
+let elapsed = new TimeSpan(DateTime.Now.Ticks - (long)hc._utcTimestamp.dateData) _
+let timeout = new TimeSpan((long)hc._timeout._ticks) _
+select new { _
+  hc.__Address, _
+  Method = hc._request._httpMethod, _
+  Code = hc._response._statusCode, _
+  Elapsed = ((bool)hc._response._completed || (bool)hc._finishPipelineRequestCalled) ? "Finished" : elapsed.ToString() , _
+  Timeout = (bool)hc._timeoutSet ? timeout.ToString() : "No timeout", _
+  VirtualPath = hc._request._filePath._virtualPath _
+}
+```
+
+Now, run msos on a dump file from an ASP.NET application and use the `httprequests` alias:
+
+```
+1> .listalias
+Name                 Command
+httprequests         !hq --tabular from hc in ObjectsOfType("System.Web.HttpContext").Take($1) let elapsed = new TimeSpan(DateTime.Now.Ticks - (long)hc._utcTimestamp.dateData) let timeout = new TimeSpan((long)hc._timeout._ticks) select new { hc.__Address, Method = hc._request._httpMethod, Code = hc._response._statusCode, Elapsed = ((bool)hc._response._completed || (bool)hc._finishPipelineRequestCalled) ? "Finished" : elapsed.ToString() , Timeout = (bool)hc._timeoutSet ? timeout.ToString() : "No timeout", VirtualPath = hc._request._filePath._virtualPath }
+Time: 5 ms, Memory start: 593.891kb, Memory end: 593.695kb, Memory delta: -200b
+1> % httprequests 2
+Alias 'httprequests' expanded to '!hq --tabular from hc in ObjectsOfType("System.Web.HttpContext").Take(2) let elapsed = new TimeSpan(DateTime.Now.Ticks - (long)hc._utcTimestamp.dateData) let timeout = new TimeSpan((long)hc._timeout._ticks) select new { hc.__Address, Method = hc._request._httpMethod, Code = hc._response._statusCode, Elapsed = ((bool)hc._response._completed || (bool)hc._finishPipelineRequestCalled) ? "Finished" : elapsed.ToString() , Timeout
+= (bool)hc._timeoutSet ? timeout.ToString() : "No timeout", VirtualPath = hc._request._filePath._virtualPath }'
+__Address         Method            Code              Elapsed           Timeout           VirtualPath
+0000000182093...  POST              400               Finished          24855.03:14:0...  /api/OrderService.svc
+00000001820be...  POST              200               Finished          24855.03:14:0...  /API/LoginService.svc
+Rows: 2
+Time: 3012 ms, Memory start: 595.227kb, Memory end: 691.984kb, Memory delta: +96.758kb
+```
+
+By defining useful heap queries as aliases, you can save a lot of typing.
 
 ### Miscellaneous Commands
 
