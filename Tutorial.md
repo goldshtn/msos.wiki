@@ -66,13 +66,24 @@ TODO
 
 In some cases, this information might be sufficient to diagnose the crash. In other cases, you might need to determine what other threads were doing at the time of the crash. Key in the `!Threads` command to see a list of the application's threads.
 
-It looks like thread number TODO is the only other managed thread in this application. Switch to the thread by using the `~ TODO` command. Now, display that thread's call stack by using the `!CLRStack` command. The output should resemble the following:
+It looks like threads #1, #2, and #4 are also running managed code in this application. Switch to each of the threads by using the `~ number` command (e.g. `~ 1`). Now, display that thread's call stack by using the `!CLRStack` command. Threads #2 and #4 aren't particularly interesting, and thread #1 has the following stack:
 
 ```
-TODO
+1> !CLRStack
+SP                   IP                   Function
+000000000032F32C     0000000000000000     InlinedCallFrame
+000000000032F328     00000000689458F8     System.Windows.Forms.Application+ComponentManager.System.Windows.Forms.UnsafeNativeMethods.IMsoComponentManager.FPushMessageLoop(IntPtr, Int32, Int32)
+000000000032F3B4     0000000068945389     System.Windows.Forms.Application+ThreadContext.RunMessageLoopInner(Int32, System.Windows.Forms.ApplicationContext)
+000000000032F404     0000000068945202     System.Windows.Forms.Application+ThreadContext.RunMessageLoop(Int32, System.Windows.Forms.ApplicationContext)
+000000000032F430     00000000689215E1     System.Windows.Forms.Application.Run(System.Windows.Forms.Form)
+000000000032F444     0000000000520093     FileExplorer.Program.Main()
+000000000032F5C8     0000000000000000     GCFrame
 ```
 
-It seems that this thread is waiting for console input; it's not related to our crash.
+It seems that this thread is waiting for user input; it's not related to our crash.
+
+> **Something else to experiment with:**
+> Go back to thread #3. Recall that the crash occurred in a function called <treeView1_AfterSelect>b__0. See if there are interesting stack variables in that frame by running `!CLRStack -a`. Identify the FileExplorer.MainForm+<>c__DisplayClass1 instance at address 00000000062daa84 and inspect its contents using the `!do 00000000062daa84` command.
 
 ### Heap Analysis
 
