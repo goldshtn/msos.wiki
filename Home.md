@@ -467,6 +467,17 @@ Rows: 1
 Time: 1692 ms, Memory start: 89.262kb, Memory end: 116.945kb, Memory delta: +27.684kb
 ```
 
+The `!DumpDomain` command lists all the application domains in the current target. If a specific domain id is passed, the modules loaded into that application domain are also displayed.
+
+```
+1> !dumpdomain
+Id   Name                                     # Modules Application Base
+1    DefaultDomain                            14       c:\windows\system32\inetsrv\
+2    /LM/W3SVC/2/ROOT/12987421178073111222... 153      C:\MyService\API\
+3    /LM/W3SVC/2/ROOT/API/V/12889123711201... 48       C:\MyService\Validator\
+4    /LM/W3SVC/2/ROOT-3-129874220678904342    25       C:\MyService\
+```
+
 The `!lm` command lists the managed assemblies loaded into the target. Symbol load status is also displayed. If symbols aren't loaded, it doesn't necessarily mean they cannot be found -- the debugger loads symbols on demand.
 
 ```
