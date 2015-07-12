@@ -21,6 +21,8 @@ To attach to a running process, use either the `--pn` or the `--pid` switches. I
     msos --pid 1008
     msos --pn devenv
 
+> Note: if there are multiple versions of the CLR loaded into the target process, you can select the desired one using the `--clrVersion` switch.
+
 ### Automation
 
 You can run msos and ask it to execute a set of initial commands, separated by semicolons. This is useful for automatic analysis, or when you always begin a debugging session by displaying basic information. For example, if you always begin a session by looking at the list of modules followed by the current thread's stack, use this command line:
@@ -209,6 +211,8 @@ Other regions:
 When chasing memory leaks, the hardest part is understanding why objects are being retained and not collected by the GC. If you need to inspect individual object references and figure out why they are not being collected, it is recommended that you build a heap index. A heap index is an internal msos data structure that collects information on object references, and makes certain operations much faster. The downside is that constructing the index takes time. However, the index can be stored to disk (in compressed form) and used repeatedly in future debugging sessions, or for multiple queries in a single session.
 
 To construct a heap index, use the `!bhi` command. You can store it to a file or in-memory (if you do not intend to reuse it in a future debugging session). The `--fast` switch makes index construction faster at the expense of more accurate information pertaining to static variable roots.
+
+> Note: you can control the chunk size used by the heap index. This is an advanced option; use at your own risk. A larger chunk size means the index is smaller and faster to build, but subsequent operations using the index will be slower.
 
 ```
 > !bhi -f C:\temp\heapindex --fast
@@ -454,7 +458,7 @@ Rows: 2
 Time: 3012 ms, Memory start: 595.227kb, Memory end: 691.984kb, Memory delta: +96.758kb
 ```
 
-By defining useful heap queries as aliases, you can save a lot of typing.
+> By defining useful heap queries as aliases, you can save a lot of typing.
 
 ### Miscellaneous Commands
 
