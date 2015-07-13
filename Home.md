@@ -316,7 +316,9 @@ The following utility methods are available:
 
 * `Class("...")` returns an object representing a specific type. You can access static fields by using their name, but you currently need to provide an app domain object to get the actual value. This will be addressed in the future.
 
-* `Object(...)` returns a dynamic object based on address. This is useful when you discovered the object's address using some other command (e.g. `!gcroot`) but want to write code against it dynamically using C# expressions. Note that most commands display object addresses in hex, so prefix the object address with `0x` when passing it to the `Object` method.
+* `Object(...)` returns a dynamic object based on the specified address. This is useful when you discovered the object's address using some other command (e.g. `!gcroot`) but want to write code against it dynamically using C# expressions. Note that most commands display object addresses in hex, so prefix the object address with `0x` when passing it to the `Object` method.
+
+* `ObjectEn(...)` returns an enumerable with a single dynamic object based on the specified address. Use this if your query is more conveniently expressed as a LINQ query over an enumerable. 
 
 There are two output formats currently supported: `--tabular` and `--json`. The tabular format attempts to render the results as a table, which works well when the number of columns is small and the values are not very wide. The JSON format works better for complex objects.
 
