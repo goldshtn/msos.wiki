@@ -58,10 +58,10 @@ Note the warning messages displayed about missing symbols -- the FileExplorer.pd
 set _NT_SYMBOL_PATH=%_NT_SYMBOL_PATH%;C:\Path\To\FileExplorer
 ```
 
-Now run msos again, and ask for thread #3's call stack. This time, you should see more detailed information that includes line numbers:
+Now run msos again, and ask for thread #3's call stack. This time, you should see more detailed information that includes line numbers. Specifically, the first stack frame should look like this (note the source information at the end of the line):
 
 ```
-TODO
+0000000004F1F734     0000000000520A6A     FileExplorer.MainForm+<>c__DisplayClass1.<treeView1_AfterSelect>b__0(System.Object) [c:\Temp\crash1\FileExplorer\MainForm.cs:45]
 ```
 
 In some cases, this information might be sufficient to diagnose the crash. In other cases, you might need to determine what other threads were doing at the time of the crash. Key in the `!Threads` command to see a list of the application's threads.
@@ -83,6 +83,7 @@ SP                   IP                   Function
 It seems that this thread is waiting for user input; it's not related to our crash.
 
 > **Something else to experiment with:**
+>
 > Go back to thread #3. Recall that the crash occurred in a function called <treeView1_AfterSelect>b__0. See if there are interesting stack variables in that frame by running `!CLRStack -a`. Identify the FileExplorer.MainForm+<>c__DisplayClass1 instance at address 00000000062daa84 and inspect its contents using the `!do 00000000062daa84` command.
 
 ### Heap Analysis
