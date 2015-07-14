@@ -215,4 +215,29 @@ In this section, you will analyze a dump of a working ASP.NET application. You w
 
 In this section, you will attach msos to a live process on your system and inspect the heap and some application objects.
 
-> TODO
+Run Visual Studio and create a new C# console application project. Double-click app.config in Solution Explorer and keep the XML editor window open.
+
+Navigate to the directory where you put the 32-bit version of msos, and run the following command:
+
+```
+msos --pn devenv
+```
+
+If you have multiple instances of Visual Studio running, msos will tell you their process ids and you'll use the `--pid` switch instead. 
+
+Now, create a heap index by running the `!bhi --nofile` command. This can take a few seconds. Once you're done, run a query that displays all XmlSchemaSet objects on the heap. Here's how:
+
+```
+1> !hq --tabular from xs in ObjectsOfType("System.Xml.Schema.XmlSchemaSet") select xs
+[00000000152b77b4 System.Xml.Schema.XmlSchemaSet]
+Rows: 1
+```
+
+What's the size of this XmlSchemaSet? Use `!objsize` to find out:
+
+```
+1> !objsize 00000000152b77b4
+00000000152b77b4 graph size is 146136 objects, 7572412 bytes
+```
+
+Whoa! That's a big graph! Over 140 thousand objects, and over 7MB of memory rooted at this XmlSchemaSet. What's keeping it alive? Find out with `!paths`. Some (or all) of the paths go through an XmlDocument object. Run a heap query or the `!do` command to display the location field of the XmlDocument object.
