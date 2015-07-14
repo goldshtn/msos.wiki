@@ -209,7 +209,134 @@ If you'd like, you can review the source code for this application and see why E
 
 In this section, you will analyze a dump of a working ASP.NET application. You will use msos to determine which HTTP requests are currently in flight, and inspect custom application objects.
 
-> TODO
+Navigate to the directory where you put the 32-bit version of msos, and run the following command to open the dump (specify the path to the dump as necessary):
+
+```
+msos -z web.dmp
+```
+
+Now, write a query that finds and displays all HTTP requests. The System.Web.HttpRequest class represents an HTTP request, and we can easily find them using `!hq` (or `!dumpheap`):
+
+```
+1> !hq --tabular ObjectsOfType("System.Web.HttpRequest")
+[0000000005b3ec88 System.Web.HttpRequest]
+[0000000006a32500 System.Web.HttpRequest]
+[0000000006adb590 System.Web.HttpRequest]
+Rows: 3
+```
+
+Let's see which fields HttpRequests have:
+
+```
+1> !hq --tabular Class("System.Web.HttpRequest").__Fields
+Name                                                Type
+_wr                                                 System.Web.HttpWorkerRequest
+_context                                            System.Web.HttpContext
+_httpMethod                                         System.String
+_requestType                                        System.String
+_path                                               System.Web.VirtualPath
+_rewrittenUrl                                       System.String
+_filePath                                           System.Web.VirtualPath
+_currentExecutionFilePath                           System.Web.VirtualPath
+_pathInfo                                           System.Web.VirtualPath
+_queryStringText                                    System.String
+_queryStringBytes                                   System.Byte[]
+... snipped for brevity ...
+```
+
+Looks like the _path field could be interesting. Dump out all the paths in these HTTP requests:
+
+```
+1> !hq --tabular from req in ObjectsOfType("System.Web.HttpRequest") select req._path._virtualPath
+/
+/__browserLink/requestData/4ecfd108db2b4b98a5577024ea22f466
+/Home/About
+Rows: 3
+```
+
+Cool. Now, are any of these requests still running? 
+
+```
+1> !hq --tabular from req in ObjectsOfType("System.Web.HttpRequest") _
+                 select new { req._path._virtualPath, req._context._response._completed }
+_virtualPath                                        _completed
+/                                                   False
+/__browserLink/requestData/4ecfd108db2b4b98a557...  False
+/Home/About                                         False
+Rows: 3
+```
+
+They are all still running! On which thread?
+
+```
+1> !hq --tabular from req in ObjectsOfType("System.Web.HttpRequest") _
+                 where !(bool)req._context._response._completed _
+                 select new { _
+                   req._path._virtualPath, _
+                   req._context._thread.m_ManagedThreadId _
+                 }
+_virtualPath                                        m_ManagedThreadId
+/                                                   <null>
+/__browserLink/requestData/4ecfd108db2b4b98a557...  <null>
+/Home/About                                         8
+Rows: 3
+```
+
+> **Something else to experiment with:**
+>
+> At some point, writing these queries by hand gets pretty tiresome. That's where aliases come in. You can create an alias that executes any msos command, and even load these aliases from a file. Exit msos and run it again with the following command (specify the full path to aspnet.aliases as necessary):
+>
+> ```
+> msos -z web.dmp -i aspnet.aliases
+> ```
+>
+> msos then reads the contents of aspnet.aliases and executes the commands from the file. The only command is `.newalias`, which creates a new alias called `reqthreads`. To execute the alias, use `%`:
+>
+> ```
+> 1> % reqthreads
+> Alias 'reqthreads' expanded to '!hq --tabular from req in ObjectsOfType("System.Web.HttpRequest") where !(bool)req._context._response._completed select new { req._path._virtualPath, req._context._thread.m_ManagedThreadId }'
+> _virtualPath                                        m_ManagedThreadId
+> /                                                   Microsoft.Diagnostics.RuntimeExt.ClrNullValue
+> /__browserLink/requestData/4ecfd108db2b4b98a557...  Microsoft.Diagnostics.RuntimeExt.ClrNullValue
+> /Home/About                                         8
+> Rows: 3
+> ```
+> 
+> Aliases are very useful for repetitive commands, or for sharing useful commands with other people
+
+Neat! Thread #8 seems to be processing the third request, and the other two are probably not started yet, so there is no thread taking care of them for now. Let's switch to thread #8 and see what it's doing:
+
+```
+1> ~ 8
+8> !CLRStack -a
+SP                   IP                   Function
+000000001433E938     0000000000000000     HelperMethodFrame
+000000001433E9C4     000000007323F540     System.Threading.Thread.Sleep(Int32)
+    000000001433e95c = 0000000006ae2a00 (hang.Controllers.HomeController)
+000000001433E9CC     00000000142BC5DB     hang.Controllers.Mystery.HangIfShouldHang() [c:\Temp\hang\hang\Controllers\HomeController.cs:16]
+    000000001433e9cc = 0000000006aeff74 (hang.Controllers.Mystery)
+000000001433E9E0     00000000142BC577     hang.Controllers.Mystery.DoIt() [c:\Temp\hang\hang\App_Start\RouteConfig.cs:16]
+    000000001433e9e0 = 0000000006aeff74 (hang.Controllers.Mystery)
+000000001433E9EC     00000000142BC3F7     hang.Controllers.HomeController.About() [c:\Temp\hang\hang\Controllers\HomeController.cs:31]
+    000000001433e9ec = 0000000006ae47d0 (System.Runtime.CompilerServices.CallSite<System.Func<System.Runtime.CompilerServices.CallSite,System.Object,System.String,System.Object>>)
+... snipped for brevity ...
+```
+
+It looks like Mystery.HangIfShouldHang called Thread.Sleep, and we're sleeping now. Let's take a look at the Mystery object referenced by the HangIfShouldHang frame:
+
+```
+1> !do 0000000006aeff74
+Name:     hang.Controllers.Mystery
+MT:       0000000013bbf1e4
+Size:     12(0xc) bytes
+Assembly: C:\Windows\Microsoft.NET\Framework\v4.0.30319\Temporary ASP.NET Files\vs\b65849cf\f6c9efc9\assembly\dl3\a3e7706f\06890397_2bbed001\hang.dll
+Value:    331084260
+Fields:
+Offset   Type                 VT  Attr       Value                Name
+0        System.Boolean       1   instance   True                 <ShouldHang>k__BackingField
+```
+
+Well, it's no big surprise that the request isn't done yet! Looks like the ShouldHang property is set to true.
 
 ### Live Target
 
