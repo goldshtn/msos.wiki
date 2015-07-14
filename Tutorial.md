@@ -296,8 +296,8 @@ Rows: 3
 > 1> % reqthreads
 > Alias 'reqthreads' expanded to '!hq --tabular from req in ObjectsOfType("System.Web.HttpRequest") where !(bool)req._context._response._completed select new { req._path._virtualPath, req._context._thread.m_ManagedThreadId }'
 > _virtualPath                                        m_ManagedThreadId
-> /                                                   Microsoft.Diagnostics.RuntimeExt.ClrNullValue
-> /__browserLink/requestData/4ecfd108db2b4b98a557...  Microsoft.Diagnostics.RuntimeExt.ClrNullValue
+> /                                                   <null>
+> /__browserLink/requestData/4ecfd108db2b4b98a557...  <null>
 > /Home/About                                         8
 > Rows: 3
 > ```
