@@ -1,6 +1,6 @@
 ### Introduction
 
-This tutorial guides you through msos's main functionality and useful commands. The support files for this tutorial are located [here](https://www.dropbox.com/s/56rhgo5qsprljwq/msos-tutorial-20150714.zip?dl=0). These are dump files that you will analyze and inspect using msos, as well as the msos binaries. If you'd rather build your own, head on to [the sources](https://github.com/goldshtn/msos).
+This tutorial guides you through msos's main functionality and useful commands. The support files for this tutorial are located [here](https://www.dropbox.com/s/56rhgo5qsprljwq/msos-tutorial-20150714.zip?dl=1). These are dump files that you will analyze and inspect using msos, as well as the msos binaries. If you'd rather build your own, head on to [the sources](https://github.com/goldshtn/msos).
 
 > Note that this tutorial is not a complete reference -- refer to the [Home](Home) page for the entire suite of msos commands.
 
