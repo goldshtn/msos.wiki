@@ -90,7 +90,120 @@ It seems that this thread is waiting for user input; it's not related to our cra
 
 In this section, you will experiment with an application that leaks memory. You will use msos to determine which objects are not being reclaimed, and figure out what is holding them in memory.
 
-> TODO
+Navigate to the directory where you put the 64-bit version of msos, and run the following command to open a dump file of the leaking application (specify the full path as necessary):
+
+```
+msos -z leak.dmp
+```
+
+Begin by inspecting the total memory usage of the CLR and GC by running the `!eeheap` command. Note the sizes of the various generations. It seems that there are approximately 26MB of memory currently in use on the heap.
+
+```
+1> !eeheap
+GC regions:
+Address              Size         Type         Heap#   Commit/Reserve
+0000004900001000     25.879mb     Ephemeral    0       Committed
+00000049019e2000     230.117mb    Ephemeral    0       Reserved
+0000004910001000     68.000kb     LargeObject  0       Committed
+0000004910012000     127.930mb    LargeObject  0       Reserved
+Gen    Size
+0      3.858mb
+1      12.007mb
+2      9.997mb
+LOH    33.789kb
+Total  25.895mb
+Other regions:
+... snipped for brevity ...
+```
+
+Next, what are the big objects? To find out, run `!dumpheap --stat`. Here are some of the last lines in the output:
+
+```
+00007ffed1370bd8     31         1772       System.String
+00007ffed1371250     7          34768      System.String[]
+00007ffe72dd40f8     2365       56760      MemoryLeak.Employee
+00007ffe72dd41d0     2365       56760      MemoryLeak.Schedule
+00000049732b4300     312        3284210    Free
+00007ffed13766d0     2365       23706760   System.Byte[]
+Total 7489 objects
+```
+
+This listing tells you that 23MB or so are occupied by byte arrays. There are 2365 of them in fact, and there's an identical number of Schedule and Employee objects. This is suspicious. List the byte arrays using the `!dumpheap --type System.Byte\[\]$` command. The `--type` switch takes a regular expression, so the trailing $ is to indicate that the type name should end with System.Byte[], and the backslashes escape the square brackets, which have a special meaning in a regular expression. Again, here are a few of the last lines:
+
+```
+00007ffed13766d0     00000049019b7068     10024
+00007ffed13766d0     00000049019b97c0     10024
+00007ffed13766d0     00000049019bbf18     10024
+00007ffed13766d0     00000049019be670     10024
+00007ffed13766d0     00000049019c0dc8     10024
+00007ffed13766d0     00000049019c3520     10024
+00007ffed13766d0     00000049019c5c78     10024
+00007ffed13766d0     00000049019c83d0     10024
+00007ffed13766d0     00000049019cab28     10024
+00007ffed13766d0     00000049019cd280     10024
+00007ffed13766d0     00000049019cf9d8     10024
+00007ffed13766d0     00000049019d2130     10024
+00007ffed13766d0     00000049019d4888     10024
+00007ffed13766d0     00000049019d6fe0     10024
+00007ffed13766d0     00000049019d9738     10024
+Statistics:
+MT                   Count      TotalSize  Class Name
+00007ffed13766d0     2365       23706760   System.Byte[]
+Total 2365 objects
+```
+
+The first column is the method table, which is the same for all objects of the same type. The second column is the object address, which varies. The third column is the size, which seems to the pretty much the same for all objects.
+
+What's keeping these byte arrays alive? To find out, you are going to create a heap index. This is an auxiliary data structure that msos can then use to very quickly show you why your objects aren't being reclaimed. To build the index, run `!bhi --nofile`. This dump file is pretty small, so the index should build in less than a second.
+
+Once the index is ready, pass some of the byte arrays to the `!paths` command, which tells you why these objects aren't being reclaimed:
+
+```
+1> !paths 00000049019c3520
+0000000000000000 -> 00000049019c34f0 finalization handle
+        -> 00000049019c34f0 MemoryLeak.Employee
+        -> 00000049019c3508 MemoryLeak.Schedule
+        -> 00000049019c3520 System.Byte[]
+
+Total paths displayed: 1
+1> !paths 00000049019cf9d8
+0000000000000000 -> 00000049019cf9a8 finalization handle
+        -> 00000049019cf9a8 MemoryLeak.Employee
+        -> 00000049019cf9c0 MemoryLeak.Schedule
+        -> 00000049019cf9d8 System.Byte[]
+
+Total paths displayed: 1
+```
+
+This is interesting. It looks like the byte arrays aren't going away because they are retained by Schedule objects, which are retained by Employee objects, which are retained because they require finalization. To verify, run `!frq --stat`, which shows you objects ready for finalization. There should be hundreds of Employee objects waiting for finalization, and in the meantime retaining a lot of memory through byte arrays.
+
+If you'd like, you can review the source code for this application and see why Employee objects are queuing up for finalization. A similar scenario is discussed in [Tess Fernandez' blog on MSDN](http://blogs.msdn.com/b/tess/archive/2006/03/27/561715.aspx).
+
+> **Something else to experiment with:**
+>
+> Now that you know there are Employee objects around, how do you know all the byte arrays are actually retained by these objects without going over each one with the `!paths` command? Well, this is where a heap query can be useful. Run the following commands to determine which fields the Employee and Schedule classes have:
+>
+> ```
+> 1> !hq --tabular Class("MemoryLeak.Employee").__Fields
+> Name                                                Type
+> _schedule                                           MemoryLeak.Schedule
+> Rows: 1
+> 1> !hq --tabular Class("MemoryLeak.Schedule").__Fields
+> Name                                                Type
+> _data                                               System.Byte[]
+> Rows: 1
+> ```
+>
+> Now, run the following query to find the total size of all byte arrays referenced by Employee objects:
+>
+> ```
+> 1> !hq --tabular (from e in ObjectsOfType("MemoryLeak.Employee") _
+>                   let baSize = (int)e._schedule._data.__Size select baSize).Sum()
+> 23706760
+> Rows: 1
+> ```
+>
+> This helps to verify the theory that all the byte arrays are indeed related to Employee instances.
 
 ### Heap Queries
 
