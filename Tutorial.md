@@ -1,12 +1,12 @@
 ### Introduction
 
-This tutorial guides you through msos's main functionality and useful commands. The support files for this tutorial are located [here](http://example.com). These are dump files that you will analyze and inspect using msos.
+This tutorial guides you through msos's main functionality and useful commands. The support files for this tutorial are located [here](https://www.dropbox.com/s/56rhgo5qsprljwq/msos-tutorial-20150714.zip?dl=0). These are dump files that you will analyze and inspect using msos, as well as the msos binaries. If you'd rather build your own, head on to [the sources](https://github.com/goldshtn/msos).
 
 > Note that this tutorial is not a complete reference -- refer to the [Home](Home) page for the entire suite of msos commands.
 
 ### Opening a Crash Dump
 
-In this section, you will open a crash dump of a .NET application and inspect the reason for the crash. Open a command prompt and navigate to the folder where you put the 32-bit version of msos.exe. Begin by configuring the _NT_SYMBOL_PATH environment variable to point to the Microsoft symbol server (symbols are explained later):
+In this section, you will open a crash dump of a .NET application and inspect the reason for the crash. Open a command prompt and navigate to the directory where you put the 32-bit version of msos.exe (under msos_x86 in the zip file). Begin by configuring the _NT_SYMBOL_PATH environment variable to point to the Microsoft symbol server (symbols are explained later):
 
 ```
 set _NT_SYMBOL_PATH=srv*C:\Symbols*http://msdl.microsoft.com/download/symbols
@@ -90,7 +90,7 @@ It seems that this thread is waiting for user input; it's not related to our cra
 
 In this section, you will experiment with an application that leaks memory. You will use msos to determine which objects are not being reclaimed, and figure out what is holding them in memory.
 
-Navigate to the directory where you put the 64-bit version of msos, and run the following command to open a dump file of the leaking application (specify the full path as necessary):
+Navigate to the directory where you put the 64-bit version of msos (under msos_x64 in the zip file), and run the following command to open a dump file of the leaking application (specify the full path as necessary):
 
 ```
 msos -z leak.dmp
