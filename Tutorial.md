@@ -240,6 +240,14 @@ What's the size of this XmlSchemaSet? Use `!objsize` to find out:
 00000000152b77b4 graph size is 146136 objects, 7572412 bytes
 ```
 
-Whoa! That's a big graph! Over 140 thousand objects, and over 7MB of memory rooted at this XmlSchemaSet. What's keeping it alive? Find out with `!paths`. Some (or all) of the paths go through an XmlDocument object. Run a heap query or the `!do` command to display the location field of the XmlDocument object.
+Whoa! That's a big graph! Over 140 thousand objects, and over 7MB of memory rooted at this XmlSchemaSet. What's keeping it alive? Find out with `!paths`.
+
+Some (or all) of the paths go through an XmlDocument object. Run a heap query or the `!do` command to display the location field of the XmlDocument object. For example:
+
+```
+1> !hq --tabular Object(0x00000000150c5498).location
+C:\Temp\leak1\Sources\app.config
+Rows: 1
+```
 
 > You've reached the end of the tutorial! Well done! If you're looking for more information, refer to the [Home](Home) page for the entire suite of msos commands. Thanks for reading.
