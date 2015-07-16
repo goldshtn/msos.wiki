@@ -464,6 +464,34 @@ Time: 3012 ms, Memory start: 595.227kb, Memory end: 691.984kb, Memory delta: +96
 
 > By defining useful heap queries as aliases, you can save a lot of typing.
 
+What's more, you can define full-blown functions (or classes) for use in your heap queries. Again, the [sample alias file](https://github.com/goldshtn/msos/blob/master/aliases.commands) contains some examples. Suppose you often need to reference all the path-like strings that start with C:\ in your queries. You can define a helper with `.define`, list all available helpers with `.listdefines`, and remove helpers with `.undefine`:
+
+```
+1> .define IEnumerable<string> PathLikeStrings() { _
+>    return from s in ObjectsOfType("System.String") _
+>           where ((string)s).StartsWith(@"C:\") _
+>           select (string)s; _
+>    }
+1> .listdefines
+#      Body
+0      IEnumerable<string> PathLikeStrings() { return from s in ObjectsOfType("System.String") where ((string)s).StartsWith(@"C:\") select (string)s; }
+1> !hq --tabular PathLikeStrings().Take(10)
+C:\Temp\API
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Config\machine.config
+C:\Temp\API\OrderService.svc63477491502921577495
+C:\Temp\
+C:\Temp\
+C:\Windows\TEMP\tmpDDBA.tmp
+C:\Windows\TEMP\tmpDDBB.tmp
+C:\Temp\Validator\
+C:\Temp\Validator\
+C:\Temp
+Rows: 10
+1> .undefine 0
+1> .listdefines
+You do not have any helper methods defined. Use .define to define some.
+```
+
 ### Miscellaneous Commands
 
 Include the `--diag` switch when launching msos to get diagnostic information after each command is executed. Currently this information includes the time it took to execute each command, and the memory usage before and after the command's execution. This helps detect memory leaks.
