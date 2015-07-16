@@ -542,7 +542,3 @@ Currently, msos loads symbols from the location specified by the `_NT_SYMBOL_PAT
     msos -z myapp.dmp
 
 msos will complain if it needs but cannot find symbols, and will report when symbols are downloaded from the symbol server.
-
-### Tutorial
-
-TODO
