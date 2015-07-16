@@ -494,13 +494,14 @@ You do not have any helper methods defined. Use .define to define some.
 
 ### Miscellaneous Commands
 
-Include the `--diag` switch when launching msos to get diagnostic information after each command is executed. Currently this information includes the time it took to execute each command, and the memory usage before and after the command's execution. This helps detect memory leaks.
+Include the `--diag` switch when launching msos to get diagnostic information after each command is executed. Currently this information includes the time it took to execute each command, and the memory usage before and after the command's execution. This helps detect memory leaks and slow commands.
 
 ```
-1> !hq (from i in Enumerable.Range(0, 100000000) select i).Count()
+1> !hq --tabular (from i in Enumerable.Range(0, 100000000) select i).Count()
 100000000
 Rows: 1
-Time: 1692 ms, Memory start: 89.262kb, Memory end: 116.945kb, Memory delta: +27.684kb
+Time: 6,258.01 ms, CPU time: 5,875.00 ms (93.88%)
+Memory start: 595.680kb, Memory end: 635.359kb, Memory delta: +39.680kb
 ```
 
 The `!DumpDomain` command lists all the application domains in the current target. If a specific domain id is passed, the modules loaded into that application domain are also displayed.
