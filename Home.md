@@ -164,14 +164,29 @@ f0       System.Boolean       1   instance   True                 validForParseA
 To display arrays, use the `!DumpArray` command. It supports only simple arrays -- if you are working with other collections, use the `!DumpCollection` command, described below.
 
 ```
-TODO
+1> !dumparray 00000000024a2374
+Name:  SampleConsoleApp.Outer[]
+Size:  36(0x24) bytes
+Array: Number of elements 2, Type SampleConsoleApp.Outer (value type)
+[0] 00000000024a237c
+[1] 00000000024a2388
 ```
 
 To display value type instances, you need to instruct the `!do` command what the type of the object is. For example, if you just displayed an array of value types, the values you'll get from `!DumpArray` are object addresses. But you can view the individual objects using `!do`:
 
 ```
-TODO
+1> !do 00000000024a237c --type SampleConsoleApp.Outer
+Name:     SampleConsoleApp.Outer
+Size:     20(0x14) bytes
+Assembly: C:\temp\SampleConsoleApp.exe
+Fields:
+Offset   Type                 VT  Attr       Value                Name
+0        System.String        0   instance   Hello, World         Str
+8        ...ConsoleApp.Inner  1   instance   00000000024a2380     Inn
+4        System.Int32         1   instance   5                    Inn.X
+c        System.Int32         1   instance   3                    Inn.Y
 ```
+
 To display collections, use the `!DumpCollection` command. It supports arrays, lists, and dictionaries. Other collections can be displayed using the `!hq` command (discussed below).
 
 ```
