@@ -161,6 +161,17 @@ f0       System.Boolean       1   instance   True                 validForParseA
    >> Domain:Value  0000000000604ac8:<null> <<
 ```
 
+To display arrays, use the `!DumpArray` command. It supports only simple arrays -- if you are working with other collections, use the `!DumpCollection` command, described below.
+
+```
+TODO
+```
+
+To display value type instances, you need to instruct the `!do` command what the type of the object is. For example, if you just displayed an array of value types, the values you'll get from `!DumpArray` are object addresses. But you can view the individual objects using `!do`:
+
+```
+TODO
+```
 To display collections, use the `!DumpCollection` command. It supports arrays, lists, and dictionaries. Other collections can be displayed using the `!hq` command (discussed below).
 
 ```
