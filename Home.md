@@ -79,6 +79,61 @@ SP                   IP                   Function
 000000000020F410     0000000000000000     GCFrame
 ```
 
+When there are many threads, going through each thread and displaying its call stack can be a very time-consuming process. Visual Studio has a Parallel Stacks window for this, and msos has `!stacktree` -- it displays a tree that aggregates all call stacks for all threads in the target, such that multiple threads that have the same call stack (or a part thereof) are displayed only once. For example:
+
+```
+> !stacktree
+Stack tree for 50 threads:
++ System.Threading.ThreadHelper.ThreadStart() Threads: M22 [a0] M25 [a1] M21 [a2] M28 [a3] M29 [a4] M19 [a5] M32 [a6] 
+  | System.Threading.ExecutionContext.Run(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+  | System.Threading.ExecutionContext.Run(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object, Boolean)
+  | System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object, Boolean)
+  | System.Threading.ThreadHelper.ThreadStart_Context(System.Object)
+  + Microsoft.VisualStudio.Shell.Connected.ConnectedUser.RegistryWatcher.MonitorRegistryKey() Threads: M25 [a7] M28 [a8] M29 [a9] 
+    | System.Threading.WaitHandle.WaitAny(System.Threading.WaitHandle[], Int32, Boolean)
+  + ..() Threads: M19 [a10] M32 [a11] 
+    | System.Threading.Monitor.Wait(System.Object)
+    | System.Threading.Monitor.Wait(System.Object, Int32, Boolean)
+  + System.Management.MTAHelper.WorkerThread() Threads: M22 [a12] 
+    | System.Threading.WaitHandle.WaitOne()
+    | System.Threading.WaitHandle.WaitOne(Int32, Boolean)
+    | System.Threading.WaitHandle.InternalWaitOne(System.Runtime.InteropServices.SafeHandle, Int64, Boolean, Boolean)
+  + Microsoft.Build.BackEnd.NodeProviderInProc.InProcNodeThreadProc() Threads: M21 [a13] 
+    | Microsoft.Build.BackEnd.InProcNode.Run(System.Exception ByRef)
+    | System.Threading.WaitHandle.WaitAny(System.Threading.WaitHandle[], Int32, Boolean)
++ System.Threading.ThreadHelper.ThreadStart(System.Object) Threads: M6 [a14] M26 [a15] 
+  | System.Threading.ExecutionContext.Run(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+  | System.Threading.ExecutionContext.Run(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object, Boolean)
+  | System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object, Boolean)
+  | System.Threading.ThreadHelper.ThreadStart_Context(System.Object)
+  + System.Threading.Tasks.ThreadPoolTaskScheduler.LongRunningThreadWork(System.Object) Threads: M6 [a16] 
+    | System.Threading.Tasks.Task.ExecuteEntry(Boolean)
+    | System.Threading.Tasks.Task.ExecuteWithThreadLocal(System.Threading.Tasks.Task ByRef)
+    | System.Threading.ExecutionContext.Run(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object, Boolean)
+    | System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object, Boolean)
+    | System.Threading.Tasks.Task.ExecutionContextCallback(System.Object)
+    | System.Threading.Tasks.Task.Execute()
+    | System.Threading.Tasks.Task.InnerInvoke()
+    | Clide.Diagnostics.TracerManager.DoTrace()
+    | System.Collections.Concurrent.BlockingCollection`1+<GetConsumingEnumerable>d__0[[System.__Canon, mscorlib]].MoveNext()
+    | System.Collections.Concurrent.BlockingCollection`1[[System.__Canon, mscorlib]].TryTakeWithNoTimeValidation(System.__Canon ByRef, Int32, System.Threading.CancellationToken, System.Threading.CancellationTokenSource)
+    | System.Threading.SemaphoreSlim.Wait(Int32, System.Threading.CancellationToken)
+    | System.Threading.SemaphoreSlim.WaitUntilCountOrTimeout(Int32, UInt32, System.Threading.CancellationToken)
+    | System.Threading.Monitor.Wait(System.Object, Int32, Boolean)
+  + Microsoft.Internal.VisualStudio.PlatformUI.BackgroundDispatcher.ThreadProc(System.Object) Threads: M26 [a17] 
+    | System.Windows.Threading.Dispatcher.Run()
+    | System.Windows.Threading.Dispatcher.PushFrame(System.Windows.Threading.DispatcherFrame)
+    | System.Windows.Threading.Dispatcher.PushFrameImpl(System.Windows.Threading.DispatcherFrame)
+    | System.Windows.Threading.Dispatcher.GetMessage(System.Windows.Interop.MSG ByRef, IntPtr, Int32, Int32)
+    | MS.Win32.UnsafeNativeMethods.GetMessageW(System.Windows.Interop.MSG ByRef, System.Runtime.InteropServices.HandleRef, Int32, Int32)
+    | DomainNeutralILStubClass.IL_STUB_PInvoke(System.Windows.Interop.MSG ByRef, System.Runtime.InteropServices.HandleRef, Int32, Int32)
++ System.Threading._IOCompletionCallback.PerformIOCompletionCallback(UInt32, UInt32, System.Threading.NativeOverlapped*) Threads: M10 [a18] 
+  | Microsoft.ServiceBus.Common.Fx+IOCompletionThunk.UnhandledExceptionFrame(UInt32, UInt32, System.Threading.NativeOverlapped*)
+  | Microsoft.ServiceBus.Common.IOThreadScheduler+ScheduledOverlapped.IOCallback(UInt32, UInt32, System.Threading.NativeOverlapped*)
+  | Microsoft.ServiceBus.Common.IOThreadTimer+TimerManager.OnWaitCallback(System.Object)
+  | System.Threading.WaitHandle.WaitAny(System.Threading.WaitHandle[], Int32, Boolean)
+```
+
 The `!ThreadPool` command displays general information about the CLR thread pool.
 
 The `!SyncBlk` command displays all synchronization objects. These include Monitors (the C# `lock` statement acquires and releases a Monitor), Reader-Writer Locks, and other synchronization mechanisms. When available, ownership information is also displayed along with a list of threads waiting for the synchronization object. For example, in the following example, thread #1 owns the first monitor:
