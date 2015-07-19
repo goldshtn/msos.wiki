@@ -43,7 +43,7 @@ Finally, you can pipe msos's output to a file (instead of the console) by using 
 
 ### Basic Crash Analysis
 
-When you give msos a crash dump, it will automatically try to switch to the crashing thread and display the exception information along with its stack trace. The `!pe` (or `!PrintException`) command can be used to display the current exception again. If you have the address of a .NET exception object, pass it to `!pe` as a parameter.
+When you give msos a crash dump, it will automatically try to switch to the crashing thread, if there is one. The `!pe` (or `!PrintException`) command can be used to display the current exception. If you have the address of a .NET exception object, pass it to `!pe` as a parameter.
 
 ### Inspecting Threads and Stacks
 
