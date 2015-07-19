@@ -540,7 +540,75 @@ Rows: 10
 You do not have any helper methods defined. Use .define to define some.
 ```
 
+### Hyperlinks
+
+By default, msos uses hyperlink mode, in which some commands will output hyperlinks that help execute related commands easily and without typing them in full. You can turn hyperlink mode on and off by using the `.hyperlinks` command with the `--enable` and `--disable` switches.
+
+Hyperlinks are displayed as blue strings in brackets. To follow the link, execute the alias inside the hyperlink. For example, if a hyperlink says `[a0]`, type `% a0` to follow the link. Here's a concrete example:
+
+```
+3> !do 0000000002a765a8
+Name:     System.Windows.Forms.TreeNode
+MT:       00007ffce8206ca8
+Size:     168(0xa8) bytes
+Assembly: C:\WINDOWS\Microsoft.Net\assembly\GAC_MSIL\System.Windows.Forms\v4.0_4.0.0.0__b77a5c561934
+e089\System.Windows.Forms.dll
+Value:    140724202925224
+Fields:
+Offset   Type                 VT  Attr       Value                Name
+0        System.Object        0   instance   0000000000000000     __identity [a2]
+10       ...rDrawPropertyBag  0   instance   0000000000000000     propBag [a3]
+20       System.String        0   instance   Gadgets              text
+30       System.String        0   instance   C:\Program Files\Windows Sidebar\Gadgets name
+40       ...NodeImageIndexer  0   instance   0000000002a766a8     imageIndexer [a4]
+50       ...NodeImageIndexer  0   instance   0000000002a766e0     selectedImageIndexer [a5]
+60       ...NodeImageIndexer  0   instance   0000000000000000     stateImageIndexer [a6]
+70       System.String        0   instance                        toolTipText
+80       ...orms.ContextMenu  0   instance   0000000000000000     contextMenu [a7]
+90       ...ContextMenuStrip  0   instance   0000000000000000     contextMenuStrip [a8]
+a0       System.Object[]      0   instance   0                    children
+b0       ...s.Forms.TreeNode  0   instance   0000000002a75168     parent [a9]
+c0       ...s.Forms.TreeView  0   instance   0000000002775060     treeView [a10]
+d0       ...eeNodeCollection  0   instance   0000000000000000     nodes [a11]
+e0       System.Object        0   instance   0000000000000000     userData [a12]
+f0       System.IntPtr        1   instance   12538608             handle
+100      System.Int32         1   instance   0                    index
+108      System.Int32         1   instance   0                    childCount
+110      System.Boolean       1   instance   False                nodesCleared
+112      System.Boolean       1   instance   False                expandOnRealization
+114      System.Boolean       1   instance   False                collapseOnRealization
+120      ...ized.BitVector32  1   instance   0000000002a76640     treeNodeState
+90       System.UInt32        1   instance   0                    treeNodeState.data
+1540     System.Int32         1   shared     static               insertMask
+   >> Domain:Value  0000000000b884d0:35 <<
+```
+
+In the preceding output, hyperlinks help expand the object and further follow its references. For example, the imageIndexer field references an object that can be displayed by executing `% a4`:
+
+```
+3> % a4
+Alias 'a4' expanded to '!do 0000000002a766a8'
+Name:     System.Windows.Forms.TreeNode+TreeNodeImageIndexer
+MT:       00007ffce82073d0
+Size:     56(0x38) bytes
+Assembly: C:\WINDOWS\Microsoft.Net\assembly\GAC_MSIL\System.Windows.Forms\v4.0_4.0.0.0__b77a5c561934
+e089\System.Windows.Forms.dll
+Value:    140724202927056
+Fields:
+Offset   Type                 VT  Attr       Value                Name
+0        System.String        0   instance                        key
+10       ....Forms.ImageList  0   instance   0000000000000000     imageList [a13]
+20       System.Int32         1   instance   -1                   index
+28       System.Boolean       1   instance   True                 useIntegerIndex
+30       ...s.Forms.TreeNode  0   instance   0000000002a765a8     owner [a14]
+40       ...er+ImageListType  1   instance   0                    imageListType
+```
+
+Hyperlink-enabled commands can end up creating a large number of temporary aliases. You can clear them (without affecting your existing aliases) by executing `.clearalias --temporary`.
+
 ### Miscellaneous Commands
+
+Use the `.paging --rows *n*` command to configure paging. msos will then display up to *n* rows before pausing for user input. Turn off paging by running `.paging --disable`. Paging settings are ignored when the output is redirected to a file using msos' command-line `-o` switch.
 
 Include the `--diag` switch when launching msos to get diagnostic information after each command is executed. Currently this information includes the time it took to execute each command, and the memory usage before and after the command's execution. This helps detect memory leaks and slow commands.
 
