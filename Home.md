@@ -216,24 +216,46 @@ Use the `!ObjSize` command to display the size of the object graph rooted at a s
 
 ### Memory Leaks
 
-The `!EEHeap` command provides basic information about the CLR's memory usage in the target. The sizes of each heap and each generation (including the Large Object Heap) are displayed. Non-GC regions (such as the loader heap) are also shown.
+The `!memstats` command provides basic information about the target's memory usage, virtual address spaces, CLR heaps, and external and internal fragmentation. There are multiple switches that configure which statistics to display:
+
+* `--heap`: The sizes of each heap and each generation (including the Large Object Heap) are displayed. Non-GC regions (such as the loader heap) are also shown.
+
+* `--heapfrag`: Fragmentation information for each heap segment is displayed.
+
+* `--vm`: A detailed address space report with each region marked as free/reserved/committed and accounted by usage (e.g. image, mapped file, private) is shown.
+
+* `--vmstat`: A summary of virtual memory usage and the size of the largest free block is displayed. Note that if the size of the largest free block is smaller than the GC segment size, you could be getting an `OutOfMemoryException` due to virtual address space fragmentation.
 
 ```
-1> !EEHeap
-GC regions:
-Address              Size         Type         Heap#   Commit/Reserve
-0000000001fc1000     68.000kb     Ephemeral    0       Committed
-0000000001fd2000     15.930mb     Ephemeral    0       Reserved
-0000000002fc1000     68.000kb     LargeObject  0       Committed
-0000000002fd2000     15.930mb     LargeObject  0       Reserved
-Gen    Size
-0      11.965kb
-1      12b
-2      12b
-LOH    16.898kb
-Total  28.887kb
-Other regions:
-...snipped...
+1> !memstats --vmstat
+Virtual memory statistics:
+
+PRIVATE    325.246mb
+MAPPED     95.074mb
+IMAGE      458.547mb
+
+FREE       3.142gb
+COMMIT     748.875mb
+RESERVE    129.992mb
+
+Largest free region size: 1.976gb
+
+1> !memstats --heapfrag
+Fragmentation statistics:
+#    Base                 Size         Committed    Reserved     Fragmented   % Frag     SOH/LOH
+0    0000000003df1000     15.995mb     15.996mb     15.996mb     1.624mb      10.15%     SOH
+1    0000000004df1000     11.209mb     11.336mb     15.996mb     6.247mb      55.74%     LOH
+2    000000000d641000     15.989mb     15.996mb     15.996mb     506.125kb    3.09%      SOH
+3    00000000125b1000     13.683mb     13.809mb     15.996mb     1.693mb      12.37%     SOH
+4    0000000018881000     14.520mb     14.648mb     15.996mb     12.901mb     88.85%     LOH
+5    000000001a9a1000     15.400mb     15.527mb     15.996mb     10.592mb     68.78%     LOH
+6    000000001b9a1000     10.803mb     10.930mb     15.996mb     3.915mb      36.24%     SOH
+7    000000001c9a1000     11.981mb     11.984mb     15.996mb     10.121mb     84.47%     LOH
+8    00000000217a1000     14.994mb     15.004mb     15.996mb     102.721kb    0.67%      SOH
+9    00000000227a1000     12.000mb     12.066mb     15.996mb     22.650kb     0.18%      SOH
+10   00000000237a1000     9.494mb      12.668mb     15.996mb     1.520mb      16.02%     SOH
+
+Total size of free objects: 49.231mb
 ```
 
 When chasing memory leaks, the hardest part is understanding why objects are being retained and not collected by the GC. If you need to inspect individual object references and figure out why they are not being collected, it is recommended that you build a heap index. A heap index is an internal msos data structure that collects information on object references, and makes certain operations much faster. The downside is that constructing the index takes time. However, the index can be stored to disk (in compressed form) and used repeatedly in future debugging sessions, or for multiple queries in a single session.
