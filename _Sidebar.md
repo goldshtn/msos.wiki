@@ -14,6 +14,8 @@
 
 [Command Aliases](https://github.com/goldshtn/msos/wiki#command-aliases)
 
+[Hyperlinks](https://github.com/goldshtn/msos/wiki#hyperlinks)
+
 [Miscellaneous Commands](https://github.com/goldshtn/msos/wiki#miscellaneous-commands)
 
 [Symbol Loading](https://github.com/goldshtn/msos/wiki#symbol-loading)
