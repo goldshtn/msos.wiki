@@ -18,6 +18,8 @@
 
 [Hyperlinks](https://github.com/goldshtn/msos/wiki#hyperlinks)
 
+[DbgEng Mode](https://github.com/goldshtn/msos/wiki#dbgeng-mode)
+
 [Miscellaneous Commands](https://github.com/goldshtn/msos/wiki#miscellaneous-commands)
 
 [Symbol Loading](https://github.com/goldshtn/msos/wiki#symbol-loading)
