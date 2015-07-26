@@ -197,6 +197,8 @@ Stack tree for 50 threads:
 
 The `!ThreadPool` command displays general information about the CLR thread pool.
 
+## Synchronization
+
 The `!SyncBlk` command displays all synchronization objects. These include Monitors (the C# `lock` statement acquires and releases a Monitor), Reader-Writer Locks, and other synchronization mechanisms. When available, ownership information is also displayed along with a list of threads waiting for the synchronization object. For example, in the following example, thread #1 owns the first monitor:
 
 ```
@@ -204,6 +206,26 @@ The `!SyncBlk` command displays all synchronization objects. These include Monit
 Address              Type       Locked   Owner(s)             Waiter(s)
 0000000001fc3f34     Monitor    1        1
 0000000001fc21f0     None       0
+```
+
+The `!waits` command runs an automatic analysis that detects deadlocks and displays thread wait chains, which help to understand which thread is waiting for which object, and what dependencies between threads are formed through synchronization mechanisms.
+
+```
+1> !waits
++ Thread 1
+  | Monitor 0000000002687410 System.String
+    + Thread 3
+      | Monitor 00000000026873e0 System.String
+        + Thread 1
+        *** DEADLOCK!
++ Thread 2
++ Thread 3
+  | Monitor 00000000026873e0 System.String
+    + Thread 1
+      | Monitor 0000000002687410 System.String
+        + Thread 3
+        *** DEADLOCK!
++ Thread 4
 ```
 
 ### Memory and Objects
