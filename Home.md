@@ -2,7 +2,7 @@
 
 msos was born out of a need to debug .NET process dumps without the SOS.dll extension available. It quickly turned into more than that with a variety of commands and options that, in many cases, exceed what SOS.dll has to offer.
 
-You should use msos when you don't have access to SOS.dll (e.g., when debugging Windows Phone dumps), when you need some of msos's advanced functionality, or simply when you don't want to deal with the overhead of the full-blown WinDbg debugger. At this time, msos offers commands (such as `!hq`) that are extremely difficult to implement using the SOS.dll extension.
+You should use msos when you don't have access to SOS.dll (e.g., when debugging Windows Phone dumps), when you need some of msos's advanced functionality, or simply when you don't want to deal with the overhead of the full-blown WinDbg debugger. At this time, msos offers commands (such as `!hq`) that are extremely difficult to implement using the SOS.dll extension. Other interesting commands include `!waits` (with deadlock detection), `!clrstack -a` with much better parameters and locals display that SOS, a mixed managed-native call stack with `!mk`, heap indexing for better performance, and even a mode that supports running arbitrary WinDbg commands on the same target.
 
 > This page serves as a reference; instead, you might prefer a [gentle introduction in the form of a tutorial](https://github.com/goldshtn/msos/wiki/Tutorial).
 
@@ -57,11 +57,32 @@ MgdId  OSId   Lock#  Apt    Special              Exception
 2      8952   0      MTA    Finalizer
 ```
 
-msos attempts to set the current thread to either the thread that encountered an exception (useful with crash dumps), or the first managed thread it can find. You can switch threads by using the `~` command and the managed thread id:
+> To see unmanaged (native) threads as well, use the `!threads --native` command. Thread entry points (start addresses) will also be displayed:
+>
+> ```
+> 3> !threads --native
+> 4 CLR threads, 2 CLR thread pool threads, 3 background threads
+> MgdId  OSId   Lock#  Apt    Special              Exception
+> 1      2504   0      STA
+> 2      872    0      MTA    Finalizer
+> 3      3124   0      MTA                         ...stem.NullReferenceException
+> 4      3600   0      MTA
+>
+> OSId   MgdId  ExitCode   StartAddress
+> 2504   1      active     00000000001a3e7e FileExplorer!COM+_Entry_Point <PERF> (FileExplorer+0x3e7e)
+> 3368          active     00000000741e67ce clr!DebuggerRCThread::ThreadProcStatic
+> 872    2      active     0000000074178104 clr!Thread::intermediateThreadProc
+> 2792          active     000000007130c1f0 GdiPlus!DllRefCountSafeThreadThunk
+> 3124   3      active     0000000074178104 clr!Thread::intermediateThreadProc
+> 4076          active     0000000074105604 clr!ThreadpoolMgr::GateThreadStart
+> 3600   4      active     0000000074178104 clr!Thread::intermediateThreadProc
+> ```
+
+When you open a dump file or attach to a live process, msos attempts to set the current thread to either the thread that encountered an exception (useful with crash dumps), or the first managed thread it can find. You can switch threads by using the `~` command and the managed thread id:
 
     ~ 7
 
-To display the current thread's managed stack, run `!CLRStack`. If the `-a` switch is specified, this command displays some of the local variables for each frame. Only local variables pointing to reference types (on the heap) are currently supported, and only variable addresses (not names) are available.
+To display the current thread's managed stack, run `!CLRStack`. If the `-a` switch is specified, this command displays method arguments and local variables for each frame. Due to optimizations, the values and names of some stack objects are not available. You can combine this output with `!dso`, which occasionally produces false positives.
 
 ```
 1> !clrstack
@@ -77,6 +98,18 @@ SP                   IP                   Function
 000000000020F278     00000000742EA842     System.Console.ReadLine()
 000000000020F280     00000000003D00C9     VSDebugging.Program.Main(System.String[])
 000000000020F410     0000000000000000     GCFrame
+```
+
+Here is an example of a single frame with arguments and locals displayed. Types, addresses, names, sizes, and values are displayed when possible. Note that the local variable names could not be retrieved in this example.
+
+```
+0000000004F1F734     0000000000520A6A     FileExplorer.MainForm+<>c__DisplayClass1.<treeView1_AfterSelect>b__0(System.Object) [c:\Temp\crash1\FileExplorer\MainForm.cs:45,9]
+ arg this 0000000004f1f74c = 00000000062daa84 (FileExplorer.MainForm+<>c__DisplayClass1, size 4)
+ arg _ 0000000004f1f75c = 0000000000000000 (System.Object, size 4)
+ lcl  0000000004f1f748 = <null> (System.String, size 4)
+ lcl  0000000004f1f744 = 0000000000000000 (System.Object[], size 4)
+ lcl  0000000004f1f758 = 0 (System.Int32, size 4)
+ lcl  0000000004f1f754 = False (System.Boolean, size 1)
 ```
 
 When there are many threads, going through each thread and displaying its call stack can be a very time-consuming process. Visual Studio has a Parallel Stacks window for this, and msos has `!stacktree` -- it displays a tree that aggregates all call stacks for all threads in the target, such that multiple threads that have the same call stack (or a part thereof) are displayed only once. For example:
@@ -133,6 +166,8 @@ Stack tree for 50 threads:
   | Microsoft.ServiceBus.Common.IOThreadTimer+TimerManager.OnWaitCallback(System.Object)
   | System.Threading.WaitHandle.WaitAny(System.Threading.WaitHandle[], Int32, Boolean)
 ```
+
+> `!stacktree --native` will construct a stack tree that contains both managed and native frames. It is also more time-consuming.
 
 The `!ThreadPool` command displays general information about the CLR thread pool.
 
