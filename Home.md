@@ -112,6 +112,32 @@ Here is an example of a single frame with arguments and locals displayed. Types,
  lcl  0000000004f1f754 = False (System.Boolean, size 1)
 ```
 
+Occasionally, you might be interested in the native (unmanaged) stack as well as the managed part. This is where the `!mk` command comes in -- it can show you the mixed stack for the current thread, or, if you give it a Windows thread ID, it will display the mixed stack for that thread. For example:
+
+```
+1> !mk
+Type       IP                   Function
+Native     0000000076c3bfbc     user32!NtUserWaitMessage+0xc
+Managed    00000000689458f8     System.Windows.Forms!System.Windows.Forms.Application+ComponentManager.System.Windows.Forms.UnsafeNativeMethods.IMsoComponentManager.FPushMessageLoop(IntPtr, Int32, Int32)+0x444
+Managed    0000000068945389     System.Windows.Forms!System.Windows.Forms.Application+ThreadContext.RunMessageLoopInner(Int32, System.Windows.Forms.ApplicationContext)+0x155
+Managed    0000000068945202     System.Windows.Forms!System.Windows.Forms.Application+ThreadContext.RunMessageLoop(Int32, System.Windows.Forms.ApplicationContext)+0x4a
+Managed    00000000689215e1     System.Windows.Forms!System.Windows.Forms.Application.Run(System.Windows.Forms.Form)+0x31
+Managed    0000000000520093     FileExplorer!FileExplorer.Program.Main() [c:\Temp\crash1\FileExplorer\MainForm.cs:22,9]
+Special
+Native     000000007409e670     clr!MethodDescCallSite::CallTargetWorker+0x152
+Native     00000000741f2955     clr!RunMain+0x1aa
+Native     00000000741f2891     clr!Assembly::ExecuteMainMethod+0x124
+Native     00000000741aec8b     clr!SystemDomain::ExecuteMainMethod+0x63c
+Native     00000000741aed2e     clr!ExecuteEXE+0x4c
+Native     00000000741aee42     clr!_CorExeMainInternal+0xdc
+Native     00000000741b2370     clr!_CorExeMain+0x4d
+Native     000000007472ec94     mscoreei!_CorExeMain+0x10a
+Native     00000000747abbcc     mscoree!_CorExeMain_Exported+0x8c
+Native     0000000076af7c04     kernel32!BaseThreadInitThunk+0x24
+Native     00000000770cad1f     ntdll!__RtlUserThreadStart+0x2f
+Native     00000000770cacea     ntdll!_RtlUserThreadStart+0x1b
+```
+
 When there are many threads, going through each thread and displaying its call stack can be a very time-consuming process. Visual Studio has a Parallel Stacks window for this, and msos has `!stacktree` -- it displays a tree that aggregates all call stacks for all threads in the target, such that multiple threads that have the same call stack (or a part thereof) are displayed only once. For example:
 
 ```
