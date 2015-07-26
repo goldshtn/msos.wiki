@@ -6,6 +6,8 @@
 
 [Inspecting Threads and Stacks](https://github.com/goldshtn/msos/wiki#inspecting-threads-and-stacks)
 
+[Synchronization](https://github.com/goldshtn/msos/wiki#synchronization)
+
 [Memory and Objects](https://github.com/goldshtn/msos/wiki#memory-and-objects)
 
 [Memory Leaks](https://github.com/goldshtn/msos/wiki#memory-leaks)
