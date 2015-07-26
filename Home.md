@@ -721,14 +721,27 @@ Id   Name                                     # Modules Application Base
 4    /LM/W3SVC/2/ROOT-3-129874220678904342    25       C:\MyService\
 ```
 
-The `!lm` command lists the managed assemblies loaded into the target. Symbol load status is also displayed. If symbols aren't loaded, it doesn't necessarily mean they cannot be found -- the debugger loads symbols on demand.
+The `!lm` command lists the managed assemblies and native DLLs loaded into the target:
 
 ```
-1> !lm
-start                size       symloaded  filename
-00000000738e0000     01095000   False      C:\WINDOWS\Microsoft.Net\assembly\GAC_32\mscorlib\v4.0_4.0.0.0__b77a5c561934e089\mscorlib.dll
-0000000000080000     00008000   False      C:\Temp\VSDebugging\bin\Debug\VSDebugging.exe
+3> !lm
+start                size       version              filename
+00000000001a0000     8000       v1.0.0.00            C:\Temp\crash1\FileExplorer\bin\Debug\FileExplorer.exe
+0000000062250000     d1000      v12.0.20806.33440    C:\Windows\Microsoft.NET\Framework\v4.0.30319\diasymreader.dll
+0000000068370000     ee000      v4.0.30319.33440     C:\Windows\assembly\NativeImages_v4.0.30319_32\System.Configuration\814dd4620e79397b2463\System.Configuration.ni.dll
+0000000068790000     c50000     v4.0.30319.34250     C:\Windows\assembly\NativeImages_v4.0.30319_32\System.Windows.Forms\592a40d8bc95bb64b2e8\System.Windows.Forms.ni.dll
+... snipped for brevity ...
 ```
+
+> To display symbol load information for a specific module, use `!lm --symstate <module name>`. If symbols aren't loaded, it doesn't necessarily mean they cannot be found -- the debugger loads symbols on demand.
+>
+> ```
+> 3> !lm --symstate FileExplorer.exe
+> Module:     C:\temp\crash1\FileExplorer\bin\Debug\FileExplorer.exe
+> PDB loaded: False
+> PDB name:   c:\Temp\crash1\FileExplorer\obj\Debug\FileExplorer.pdb
+> Debug mode: Default, IgnoreSymbolStoreSequencePoints, EnableEditAndContinue, DisableOptimizations
+> ```
 
 Use the `db` command to display a raw region of memory as hex bytes and ASCII characters. The `-l` and `-c` switches control how many bytes to display and how many columns to put in each row, respectively.
 
