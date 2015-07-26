@@ -197,7 +197,7 @@ Stack tree for 50 threads:
 
 The `!ThreadPool` command displays general information about the CLR thread pool.
 
-## Synchronization
+### Synchronization
 
 The `!SyncBlk` command displays all synchronization objects. These include Monitors (the C# `lock` statement acquires and releases a Monitor), Reader-Writer Locks, and other synchronization mechanisms. When available, ownership information is also displayed along with a list of threads waiting for the synchronization object. For example, in the following example, thread #1 owns the first monitor:
 
@@ -743,6 +743,48 @@ Offset   Type                 VT  Attr       Value                Name
 ```
 
 Hyperlink-enabled commands can end up creating a large number of temporary aliases. You can clear them (without affecting your existing aliases) by executing `.clearalias --temporary`.
+
+### DbgEng Mode
+
+msos can forward commands to the DbgEng engine, which is what powers WinDbg and other debuggers from that family. Even though you can use these debuggers directly, it's sometimes convenient to run a few commands through msos itself. The `.dec` command runs a DbgEng command in a one-shot debugging session. The debugging session is closed immediately when the command completes, so you can't assume any state will remain. For example:
+
+```
+1> .dec ~
+.  0  Id: 1808.11d0 Suspend: 0 Teb: 00007ff5`ff6ae000 Unfrozen
+   1  Id: 1808.1308 Suspend: 0 Teb: 00007ff5`ff6ac000 Unfrozen
+   2  Id: 1808.f00 Suspend: 0 Teb: 00007ff5`ff6a8000 Unfrozen
+   3  Id: 1808.11ec Suspend: 0 Teb: 00007ff5`ff6a6000 Unfrozen
+   4  Id: 1808.ec0 Suspend: 0 Teb: 00007ff5`ff4da000 Unfrozen
+```
+
+The `.dem` command enters a temporary DbgEng mode, which lets you run multiple DbgEng commands and maintain state. It also means you can load extensions. It's basically a mini-WinDbg mode inside msos. The prompt changes to `dbgeng>` as long as you're in DbgEng mode. For example:
+
+```
+1> .dem
+Loading DAC from C:\Windows\Microsoft.NET\Framework64\v2.0.50727\mscordacwks.dll
+Automatically loaded SOS Extension
+CLRDLL: Loaded DLL C:\Windows\Microsoft.NET\Framework64\v2.0.50727\mscordacwks.dll
+CLR DLL status: Loaded DLL C:\Windows\Microsoft.NET\Framework64\v2.0.50727\mscordacwks.dll
+dbgeng> !Name2EE FileExplorer FileExplorer.MainForm
+Module: 00007ff93fd92e38 (FileExplorer.exe)
+Token: 0x0000000002000002
+MethodTable: 00007ff93fd965d0
+EEClass: 00007ff93fec2578
+Name: FileExplorer.MainForm
+dbgeng> .lastevent
+Last event: 1808.11d0: Break instruction exception - code 80000003 (first/second chance not available)
+  debugger time: Sun Jul 26 11:51:41.218 2015 (UTC + 0:00)
+dbgeng> k 4
+Child-SP          RetAddr           Call Site
+00000000`0061d3b8 00007ff9`b31413ed ntdll!NtWaitForMultipleObjects+0xa
+00000000`0061d3c0 00007ff9`b57f32b4 KERNELBASE!WaitForMultipleObjectsEx+0xe1
+00000000`0061d6a0 00007ff9`b5615802 user32!MsgWaitForMultipleObjectsEx+0x141
+00000000`0061d750 00007ff9`b56421c0 combase!CCliModalLoop::BlockFn+0x126
+dbgeng> q
+Exited DbgEng mode; you are now back in msos.
+```
+
+> msos will try to load SOS.dll into the DbgEng session automatically. This doesn't always work because Microsoft doesn't index SOS.dll for all CLR versions, and doesn't make SOS.dll available at all for Windows Phone. Even if SOS.dll is not available, the DAC might be, and so you might be able to use [sosex](http://www.stevestechspot.com/SOSEXV40NowAvailable.aspx).
 
 ### Miscellaneous Commands
 
