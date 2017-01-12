@@ -565,6 +565,13 @@ Mike
 Rows: 1
 ```
 
+Also note that if you compare some field to null, cast the field to proper type. Compare these two commands and their outputs:
+
+```
+1> !hq tabular from s in ObjectsOfType("People") where s._name == null select s
+1> !hq tabular from s in ObjectsOfType("People") where (string)s._name == null select s
+```
+
 **Tip**: The preceding examples have long commands that are split across lines for readability. You can actually type multi-line commands into the msos prompt. To do so, end the line with a space followed by an underscore (_). The debugger will then prompt you for the next line. For example:
 
 ```
@@ -649,6 +656,8 @@ Time: 3012 ms, Memory start: 595.227kb, Memory end: 691.984kb, Memory delta: +96
 ```
 
 > By defining useful heap queries as aliases, you can save a lot of typing.
+
+When your script and alias files start to get big, comments will become useful. It's possible to comment msos commands. For a single line comment use `#`, and for multi-line comments use `#` as well and end each line with `_`.
 
 What's more, you can define full-blown functions (or classes) for use in your heap queries. Again, the [sample alias file](https://github.com/goldshtn/msos/blob/master/aliases.commands) contains some examples. Suppose you often need to reference all the path-like strings that start with C:\ in your queries. You can define a helper with `.define`, list all available helpers with `.listdefines`, and remove helpers with `.undefine`:
 
